@@ -1,0 +1,32 @@
+version: 2
+before:
+  hooks:
+    - go mod tidy
+builds:
+  - main: ./cmd/app
+    binary: tui-godaddy-cname
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+archives:
+  - formats: [tar.gz]
+    name_template: >-
+      tui-godaddy-cname_{{ .Tag }}_{{ .Os }}_{{ .Arch }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+checksum:
+  name_template: "checksums.txt"
+release:
+  github:
+    owner: doohinkus
+    name: tui-godaddy

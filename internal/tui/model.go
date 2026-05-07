@@ -11,7 +11,8 @@ import (
 type AppState int
 
 const (
-	StateDomainSelect AppState = iota
+	StateCredentials AppState = iota
+	StateDomainSelect
 	StateRecordList
 	StateAddRecord
 	StateEditRecord
@@ -58,16 +59,25 @@ func NewModel(config api.Config) Model {
 		table.WithHeight(10),
 	)
 
-	return Model{
-		state:     StateDomainSelect,
-		config:    config,
-		apiClient: api.NewClient(config),
-		spinner:   s,
-		table:     t,
+	m := Model{
+		state:   StateDomainSelect,
+		config:  config,
+		spinner: s,
+		table:   t,
 	}
+
+	if config.APIKey == "" || config.APISecret == "" {
+		m.state = StateCredentials
+		m.initCredentialsForm()
+	}
+
+	return m
 }
 
 func (m Model) Init() tea.Cmd {
+	if m.state == StateCredentials {
+		return m.spinner.Tick
+	}
 	return tea.Batch(
 		m.spinner.Tick,
 		fetchDomains(m.apiClient),

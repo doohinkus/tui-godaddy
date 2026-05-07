@@ -8,6 +8,7 @@ import (
 	"charm.land/bubbles/v2/table"
 	"charm.land/bubbles/v2/textinput"
 	"tui-godaddy-cname/internal/api"
+	"tui-godaddy-cname/internal/config"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -39,6 +40,19 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.statusMsg = "Record deleted successfully"
 		return m, fetchRecords(m.apiClient, m.selectedDomain)
 
+	case credentialsSetMsg:
+		m.config.APIKey = msg.apiKey
+		m.config.APISecret = msg.apiSecret
+		if !config.IsValid(m.config) {
+			m.state = StateCredentials
+			m.err = nil
+			m.initCredentialsForm()
+			return m, nil
+		}
+		m.apiClient = api.NewClient(m.config)
+		m.state = StateLoading
+		return m, fetchDomains(m.apiClient)
+
 	case errMsg:
 		m.state = StateError
 		m.err = msg.err
@@ -59,6 +73,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m Model) handleKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch m.state {
+	case StateCredentials:
+		return m.handleCredentialsKeys(msg)
 	case StateDomainSelect:
 		return m.handleDomainSelectKeys(msg)
 	case StateRecordList:
@@ -215,6 +231,55 @@ func (m Model) saveRecord() (tea.Model, tea.Cmd) {
 
 	m.state = StateLoading
 	return m, addRecord(m.apiClient, m.selectedDomain, record)
+}
+
+func (m *Model) initCredentialsForm() {
+	m.textInputs = make([]textinput.Model, 2)
+	m.textInputs[0] = textinput.New()
+	m.textInputs[0].Placeholder = "GoDaddy API Key"
+	m.textInputs[0].Focus()
+
+	m.textInputs[1] = textinput.New()
+	m.textInputs[1].Placeholder = "GoDaddy API Secret"
+	m.textInputs[1].EchoMode = textinput.EchoPassword
+	m.focusIndex = 0
+}
+
+func (m Model) handleCredentialsKeys(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.String() {
+	case "tab", "shift+tab":
+		if msg.String() == "tab" {
+			m.focusIndex = (m.focusIndex + 1) % len(m.textInputs)
+		} else {
+			m.focusIndex = (m.focusIndex - 1 + len(m.textInputs)) % len(m.textInputs)
+		}
+	case "enter":
+		return m.saveCredentials()
+	case "q", "ctrl+c":
+		m.quitting = true
+		return m, tea.Quit
+	}
+
+	for i := range m.textInputs {
+		if i == m.focusIndex {
+			m.textInputs[i].Focus()
+		} else {
+			m.textInputs[i].Blur()
+		}
+	}
+
+	var cmd tea.Cmd
+	m.textInputs[m.focusIndex], cmd = m.textInputs[m.focusIndex].Update(msg)
+	return m, cmd
+}
+
+func (m Model) saveCredentials() (tea.Model, tea.Cmd) {
+	return m, func() tea.Msg {
+		return credentialsSetMsg{
+			apiKey:    m.textInputs[0].Value(),
+			apiSecret: m.textInputs[1].Value(),
+		}
+	}
 }
 
 func (m *Model) updateTable() {

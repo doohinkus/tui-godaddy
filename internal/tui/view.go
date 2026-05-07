@@ -15,6 +15,8 @@ func (m Model) View() tea.View {
 	var s strings.Builder
 
 	switch m.state {
+	case StateCredentials:
+		s.WriteString(m.renderCredentialsForm())
 	case StateDomainSelect:
 		s.WriteString(m.renderDomainSelect())
 	case StateRecordList:
@@ -30,6 +32,24 @@ func (m Model) View() tea.View {
 	}
 
 	return tea.NewView(s.String())
+}
+
+func (m Model) renderCredentialsForm() string {
+	var s strings.Builder
+	s.WriteString(titleStyle.Render("GoDaddy API Credentials"))
+	s.WriteString("\n\n")
+	s.WriteString("Enter your GoDaddy API credentials.\n")
+	s.WriteString("You can also set GODADDY_API_KEY and GODADDY_API_SECRET\n")
+	s.WriteString("environment variables or a .env file.\n\n")
+
+	labels := []string{"API Key:", "API Secret:"}
+	for i, input := range m.textInputs {
+		s.WriteString(fmt.Sprintf("%s %s\n", labels[i], input.View()))
+	}
+
+	s.WriteString("\n")
+	s.WriteString(helpStyle.Render("tab: next field • enter: submit • q: quit"))
+	return s.String()
 }
 
 func (m Model) renderDomainSelect() string {

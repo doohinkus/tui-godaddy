@@ -9,3 +9,4 @@ tui-godaddy-cname
 *.test
 *.out
 go.work
+dist/

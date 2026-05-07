@@ -15,12 +15,6 @@ func main() {
 
 	cfg := config.Load()
 
-	if !config.IsValid(cfg) {
-		fmt.Fprintf(os.Stderr, "Error: GODADDY_API_KEY and GODADDY_API_SECRET must be set\n")
-		fmt.Fprintf(os.Stderr, "Copy .env.example to .env and fill in your credentials\n")
-		os.Exit(1)
-	}
-
 	if len(os.Getenv("DEBUG")) > 0 {
 		f, err := tea.LogToFile("debug.log", "debug")
 		if err != nil {

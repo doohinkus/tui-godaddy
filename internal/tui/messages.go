@@ -14,6 +14,11 @@ type recordAddedMsg struct{}
 
 type recordDeletedMsg struct{}
 
+type credentialsSetMsg struct {
+	apiKey    string
+	apiSecret string
+}
+
 type errMsg struct {
 	err error
 }
