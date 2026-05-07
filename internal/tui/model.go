@@ -69,6 +69,8 @@ func NewModel(config api.Config) Model {
 	if config.APIKey == "" || config.APISecret == "" {
 		m.state = StateCredentials
 		m.initCredentialsForm()
+	} else {
+		m.apiClient = api.NewClient(config)
 	}
 
 	return m
